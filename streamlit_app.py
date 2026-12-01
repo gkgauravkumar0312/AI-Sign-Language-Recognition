@@ -26,7 +26,7 @@ GESTURE_NAMES = {
     "None": "Unknown Gesture"
 }
 
-# -----------------------------------------
+# ----------------------------------------
 
 
 st.set_page_config(
@@ -126,42 +126,54 @@ if image_file is not None:
     else:
         st.subheader("Recognition Result")
 
-        # Show result for each detected hand
-        for hand_index, categories in enumerate(result.gestures, start=1):
+        # Show all returned gesture categories and their scores
+        if result.gestures:
+            for hand_index, categories in enumerate(
+                result.gestures,
+                start=1
+            ):
+                st.markdown(f"**Hand {hand_index}**")
 
-            if categories:
-                top_gesture = categories[0]
+                if categories:
+                    top_gesture = categories[0]
+                    gesture_label = top_gesture.category_name
 
-                gesture_label = top_gesture.category_name
-                confidence = top_gesture.score
+                    display_name = GESTURE_NAMES.get(
+                        gesture_label,
+                        gesture_label
+                    )
 
-                display_name = GESTURE_NAMES.get(
-                    gesture_label,
-                    gesture_label
-                )
+                    st.success(f"Top result: {display_name}")
 
-                st.success(f"Hand {hand_index}: {display_name}")
-                st.write(f"Confidence: {confidence * 100:.2f}%")
+                    # Show every returned category
+                    st.write("All returned categories:")
 
-            else:
-                st.info(
-                    f"Hand {hand_index}: Hand detected, "
-                    "but the gesture was not recognized."
-                )
+                    for category in categories:
+                        category_label = category.category_name
+
+                        category_name = GESTURE_NAMES.get(
+                            category_label,
+                            category_label
+                        )
+
+                        st.write(
+                            f"- {category_name}: "
+                            f"{category.score * 100:.2f}%"
+                        )
+
+                else:
+                    st.info(
+                        "Hand detected, but no gesture categories "
+                        "were returned."
+                    )
+
+        else:
+            st.info(
+                "Hand detected, but no gesture categories "
+                "were returned."
+            )
 
         st.caption(
             "This pretrained model recognizes 7 common hand gestures. "
             "It does not translate complete sign-language sentences."
         )
-
-   
-
-    
-
-
-    
- 
-
-
-
-             
