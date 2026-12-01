@@ -1,197 +1,154 @@
-# 🤟 Sign-to-Sentence: Real-Time Sign Language Recognition and Translation System
+🤟 AI-Based Hand Gesture Recognition System
 
-> 🎓 **Team Mini Project** | Foundation for our ongoing Sign Language Recognition major project
+A hand gesture recognition web application built using Python, MediaPipe, OpenCV, and Streamlit. The application uses a pretrained MediaPipe Gesture Recognizer model to identify common hand gestures from images captured through the camera.
 
-![Python](https://img.shields.io/badge/Python-3.10-blue?logo=python)
-![OpenCV](https://img.shields.io/badge/OpenCV-Computer%20Vision-green?logo=opencv)
-![MediaPipe](https://img.shields.io/badge/MediaPipe-Holistic-orange)
-![TensorFlow](https://img.shields.io/badge/TensorFlow-Deep%20Learning-FF6F00?logo=tensorflow)
-![Scikit-Learn](https://img.shields.io/badge/Scikit--Learn-Random%20Forest-F7931E?logo=scikitlearn)
+🎓 Team Mini Project | Foundation for our ongoing Sign Language Recognition major project
 
----
+📖 Overview
 
-## 📖 Overview
+This project demonstrates hand gesture recognition using a pretrained machine learning model. Users can show a hand gesture to their camera, capture an image, and view the predicted gesture along with its confidence score.
 
-Sign-to-Sentence is a real-time sign language recognition system developed using **Computer Vision** and **Machine Learning** to help bridge the communication gap between hearing-impaired individuals and non-sign language users.
+Unlike the earlier custom-training workflow, the current application uses a pretrained gesture recognition model. It does not require collecting a custom dataset or training a Random Forest classifier to recognize its supported gestures.
 
-The system captures live webcam input, extracts **hand**, **pose**, and **facial landmarks** using **MediaPipe Holistic**, predicts sign gestures using a **Random Forest classifier**, and converts recognized signs into meaningful English sentences through a language mapping module.
+The application recognizes common hand gestures. It does not translate complete sign-language sentences.
 
-This project serves as the **foundation for our ongoing major project**, where we are extending the system with continuous sign recognition, deep learning models, and improved natural language generation.
+🎯 Problem Statement
 
----
+Hand gestures can help people communicate information visually. This project explores how computer vision and a pretrained machine learning model can recognize common hand gestures through a camera.
 
-## 🎯 Problem Statement
+The goal is to provide a simple, accessible web application that demonstrates gesture recognition without requiring specialized hardware.
 
-Sign language is one of the primary communication methods for people with hearing and speech impairments. However, many individuals are not familiar with sign language, making everyday communication difficult.
+✨ Key Features
 
-This project aims to reduce this communication gap by recognizing sign language gestures in real time using computer vision and machine learning techniques. The system translates recognized gestures into meaningful English text without requiring wearable sensors or specialized hardware, making it an accessible and cost-effective solution.
+- 📷 Capture hand gesture images using the browser camera
+- 🤖 Recognize supported gestures using a pretrained MediaPipe Gesture Recognizer
+- ✋ Detect hand landmarks and classify the gesture
+- 📊 Display the predicted gesture and confidence score
+- 🌐 Use the application through a Streamlit web interface
+- 💡 Work with different hand positions and lighting conditions
 
----
+🤟 Supported Gestures
 
-## ✨ Key Features
+The pretrained model supports these 7 common hand gestures:
 
-- 📹 Real-time sign language recognition using live webcam input
-- ✋ Hand, face, and pose landmark extraction using **MediaPipe Holistic**
-- 📊 Automatic dataset collection with manual label management
-- 🤖 Machine Learning-based sign prediction using a **Random Forest Classifier**
-- 🎯 Confidence-based prediction filtering for improved accuracy
-- 🔄 Temporal smoothing using a prediction buffer for stable recognition
-- 📝 Sentence generation using predefined phrase mapping
-- 💻 Vision-based solution without wearable sensors or specialized hardware
+Gesture| Description
+Closed Fist| Closed hand / fist
+Open Palm| Open hand with fingers extended
+Pointing Up| Index finger pointing upward
+Thumbs Down| Thumb pointing downward
+Thumbs Up| Thumb pointing upward
+Victory| V / peace sign
+I Love You| Thumb, index finger, and little finger extended
 
----
+The model may return Unknown Gesture when the captured hand pose does not match a supported gesture confidently.
 
-## 🏗️ System Architecture
+🏗️ System Workflow
 
-```text
-                    📹 Webcam Input
-                           │
-                           ▼
-                MediaPipe Holistic Detection
-        ┌──────────────┬──────────────┬──────────────┐
-        ▼              ▼              ▼
-   Hand Landmarks   Pose Landmarks   Face Landmarks
-        └──────────────┴──────────────┘
-                       │
-                       ▼
-             Feature Extraction & Storage
-                       │
-                       ▼
-                CSV Dataset Collection
-                       │
-                       ▼
-          Random Forest Model Training
-                       │
-                       ▼
-             Real-Time Gesture Prediction
-                       │
-                       ▼
-         Confidence Threshold Filtering
-                       │
-                       ▼
-              Temporal Smoothing Buffer
-                       │
-                       ▼
-             Phrase Mapping & Correction
-                       │
-                       ▼
-              English Sentence Output
-```
+        Browser Camera
+              │
+              ▼
+       Capture Hand Image
+              │
+              ▼
+      Image Preprocessing
+       (OpenCV and NumPy)
+              │
+              ▼
+  MediaPipe Gesture Recognizer
+              │
+              ▼
+      Hand Detection and
+     Gesture Classification
+              │
+              ▼
+      Predicted Gesture
+       and Confidence Score
+              │
+              ▼
+       Streamlit Web App
 
+⚙️ Project Workflow
 
----
+1. Open the Streamlit application.
+2. Allow camera access when prompted.
+3. Show one hand gesture clearly to the camera.
+4. Capture the image using the Take Photo button.
+5. The application processes the image and sends it to the pretrained gesture recognizer.
+6. The predicted gesture and confidence score are displayed in the result section.
 
-## ⚙️ Project Workflow
+🛠️ Technologies Used
 
-1. Capture live video from the webcam.
-2. Detect hand, pose, and facial landmarks using MediaPipe Holistic.
-3. Extract landmark coordinates and generate feature vectors.
-4. Store the extracted features in a CSV dataset.
-5. Train a Random Forest classifier using the collected dataset.
-6. Perform real-time gesture prediction from live webcam input.
-7. Apply confidence thresholding and temporal smoothing for stable predictions.
-8. Convert recognized gesture sequences into meaningful English sentences using phrase mapping.
+Category| Technology
+Programming Language| Python
+Web Application| Streamlit
+Computer Vision| OpenCV
+Gesture Recognition| MediaPipe Gesture Recognizer
+Image Processing| NumPy
+Pretrained Model| MediaPipe Gesture Recognizer ".task" model
+Deployment| Streamlit Community Cloud
+Version Control| Git and GitHub
 
+📂 Project Structure
 
----
-
-## 📂 Project Structure
-
-```text
-Sign-language/
+AI-Sign-Language-Recognition/
 │
-├── dataset.py                 # Dataset collection using MediaPipe
-├── training.py                # Random Forest model training
-├── prediction.py              # Real-time sign prediction
-├── dataset/
-│   └── sign_data.csv          # Landmark dataset
-├── sign_language_model.pkl    # Trained model
-├── screenshots/               # Project screenshots
-├── README.md
-└── requirements.txt
-```
+├── streamlit_app.py       # Streamlit gesture recognition application
+├── requirements.txt       # Python dependencies
+├── runtime.txt            # Python runtime configuration
+├── packages.txt           # System packages, if required
+├── screenshots/           # Project screenshots
+└── README.md              # Project documentation
 
+The repository may also contain earlier dataset collection and model-training files. The current Streamlit application uses the pretrained gesture recognizer and does not require those files for its main recognition workflow.
 
----
+🚀 How to Run Locally
 
-## 🛠️ Technologies Used
+1. Clone the repository
 
-| Category | Technologies |
-|-----------|--------------|
-| Programming Language | Python |
-| Computer Vision | OpenCV, MediaPipe Holistic |
-| Machine Learning | Scikit-learn (Random Forest Classifier) |
-| Data Processing | NumPy, Pandas |
-| Model Persistence | Joblib |
-| Data Storage | CSV |
-| Development Tools | Visual Studio Code, Git, GitHub |
+git clone <your-repository-url>
+cd AI-Sign-Language-Recognition
 
+2. Install dependencies
 
----
+pip install -r requirements.txt
 
-## 📸 Project Demonstration
+3. Run the application
 
-### 1️⃣ Gesture Recognition
+streamlit run streamlit_app.py
 
-The system detects and recognizes individual sign language gestures in real time using **MediaPipe Holistic** and a trained **Random Forest** classifier.
+The application will open in your browser. Allow camera access, show a gesture, and select Take Photo to view the recognition result.
 
-<p align="center">
-  <img src="screenshots/gesture_how.png" width="700" alt="Gesture Recognition">
-</p>
+☁️ Deployment
 
----
+The application can be deployed using Streamlit Community Cloud:
 
-### 2️⃣ Sequential Sign Recognition
+1. Push the project files to GitHub.
+2. Connect the GitHub repository to Streamlit Community Cloud.
+3. Select "streamlit_app.py" as the main application file.
+4. Deploy the application.
 
-The recognized gestures are accumulated using **temporal smoothing** to form a continuous sign sequence before sentence generation.
+The pretrained gesture model is downloaded by the application when it is first loaded.
 
-<p align="center">
-  <img src="screenshots/how_you_prediction.png" width="700" alt="Sequential Sign Recognition">
-</p>
+⚠️ Limitations
 
----
+- Recognition quality depends on lighting, camera quality, hand visibility, and hand position.
+- The model recognizes only its supported gestures; it does not recognize arbitrary custom gestures automatically.
+- The application recognizes individual gestures from captured images, not continuous sign-language sentences.
+- The displayed confidence score is the model's confidence for a prediction; it is not the overall accuracy of the project.
+- Good lighting and a clearly visible hand improve recognition.
 
-### 3️⃣ Sentence Generation
+🔮 Future Improvements
 
-The recognized sign sequence is transformed into a grammatically correct English sentence using the **phrase mapping** module.
+- Add support for custom gestures using a separately trained model.
+- Improve recognition consistency under different lighting and backgrounds.
+- Add continuous gesture recognition from live video.
+- Explore sign sequence recognition and sentence generation.
+- Add text-to-speech and multilingual output.
 
-<p align="center">
-  <img src="screenshots/How_are_you_prediction.png" width="700" alt="Sentence Generation">
-</p>
+🙏 Acknowledgements
 
+This project was developed as part of the Artificial Intelligence and Machine Learning curriculum. We thank our faculty members and mentors for their guidance and support.
 
-## 🚀 How to Run
-
-1. Clone this repository.
-2. Install the required Python libraries.
-3. Run `dataset.py` to collect sign language data.
-4. Run `training.py` to train the Random Forest model.
-5. Run `prediction.py` to perform real-time sign language recognition.
-
-
----
-
-## 🔮 Future Improvements
-
-- Replace the Random Forest classifier with CNN-LSTM or Transformer-based models for improved sequential sign recognition.
-- Expand the dataset to support a larger vocabulary of sign language gestures.
-- Implement semantic sentence generation using advanced Natural Language Processing (NLP).
-- Integrate Text-to-Speech (TTS) to convert generated sentences into spoken language.
-- Add multilingual translation support.
-- Improve recognition accuracy under different lighting conditions and backgrounds.
-- Deploy the application as a web or mobile application for better accessibility.
-
----
-
-## 🙏 Acknowledgements
-
-This project was developed as part of the Artificial Intelligence and Machine Learning curriculum. We thank our faculty members and mentors for their valuable guidance and support throughout the project development process.
-
----
-
-## 👥 Team Members
+👥 Team Members
 
 This project was developed collaboratively as a team mini project.
-
-
-
