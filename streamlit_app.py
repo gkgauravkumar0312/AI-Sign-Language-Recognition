@@ -2,40 +2,28 @@ import streamlit as st
 import cv2
 import mediapipe as mp
 import numpy as np
-import pandas as pd
-import joblib
+import tempfile
+import urllib.request
 from pathlib import Path
-from sklearn.ensemble import RandomForestClassifier
 
 # ---------------- CONFIG ----------------
 
-FACE_LMS = [
-    33, 133, 362, 263, 159, 145, 386,
-    374, 10, 152, 61, 291, 2
-]
+MODEL_URL = (
+    "https://huggingface.co/litert-community/"
+    "MediaPipe-GestureRecognizer/resolve/main/gesture_recognizer.task"
+)
 
-POSE_LMS = [11, 12, 13, 14, 15, 16]
+MODEL_PATH = Path(tempfile.gettempdir()) / "gesture_recognizer.task"
 
-CONF_THRESHOLD = 0.5
-
-MODEL_PATH = Path("sign_language_model.pkl")
-
-DATASET_PATHS = [
-    Path("sign_data.csv"),
-    Path("dataset/sign_data.csv")
-]
-
-PHRASE_MAPPING = {
-    "i sorry": "I am sorry",
-    "i hungry": "I am hungry",
-    "i fine": "I am fine",
-    "where you": "Where are you",
-    "i eat": "I am eating",
-    "how you": "How are you",
-    "i happy": "I am happy",
-    "i tired": "I am tired",
-    "who you": "Who are you",
-    "what you name": "What is your name"
+GESTURE_NAMES = {
+    "Closed_Fist": "Closed Fist (मुट्ठी)",
+    "Open_Palm": "Open Palm (खुली हथेली)",
+    "Pointing_Up": "Pointing Up (तर्जनी ऊपर)",
+    "Thumb_Down": "Thumbs Down (अंगूठा नीचे)",
+    "Thumb_Up": "Thumbs Up (अंगूठा ऊपर)",
+    "Victory": "Victory / Peace Sign (V)",
+    "ILoveYou": "I Love You",
+    "None": "Unknown Gesture"
 }
 
 # -----------------------------------------
@@ -47,105 +35,42 @@ st.set_page_config(
     layout="centered"
 )
 
-st.title("AI-Based Sign Language Recognition System")
+st.title("AI-Based Hand Gesture Recognition System")
 
 st.write(
     "Show a hand gesture to your camera. "
-    "The AI model will recognize the sign."
+    "The pretrained AI model will recognize supported gestures."
 )
 
 
-def extract_features(results):
-
-    features = []
-
-    # Pose landmarks
-    if results.pose_landmarks:
-        for i in POSE_LMS:
-            lm = results.pose_landmarks.landmark[i]
-            features.extend([
-                lm.x, lm.y, lm.z, lm.visibility
-            ])
-    else:
-        features.extend([0.0] * (len(POSE_LMS) * 4))
-
-    # Face landmarks
-    if results.face_landmarks:
-        for i in FACE_LMS:
-            lm = results.face_landmarks.landmark[i]
-            features.extend([lm.x, lm.y, lm.z])
-    else:
-        features.extend([0.0] * (len(FACE_LMS) * 3))
-
-    # Left hand
-    if results.left_hand_landmarks:
-        for lm in results.left_hand_landmarks.landmark:
-            features.extend([lm.x, lm.y, lm.z])
-    else:
-        features.extend([0.0] * 63)
-
-    # Right hand
-    if results.right_hand_landmarks:
-        for lm in results.right_hand_landmarks.landmark:
-            features.extend([lm.x, lm.y, lm.z])
-    else:
-        features.extend([0.0] * 63)
-
-    return np.array(features).reshape(1, -1)
-
-
 @st.cache_resource
-def load_or_train_model():
+def load_gesture_recognizer():
 
-    # Load existing trained model
-    if MODEL_PATH.exists():
-        return joblib.load(MODEL_PATH)
+    # Download the pretrained model if it is not already present
+    if not MODEL_PATH.exists():
+        with urllib.request.urlopen(MODEL_URL, timeout=120) as response:
+            MODEL_PATH.write_bytes(response.read())
 
-    # Find dataset
-    dataset_file = None
+    BaseOptions = mp.tasks.BaseOptions
+    GestureRecognizer = mp.tasks.vision.GestureRecognizer
+    GestureRecognizerOptions = mp.tasks.vision.GestureRecognizerOptions
+    RunningMode = mp.tasks.vision.RunningMode
 
-    for path in DATASET_PATHS:
-        if path.exists():
-            dataset_file = path
-            break
-
-    if dataset_file is None:
-        raise FileNotFoundError(
-            "Dataset not found. Upload sign_data.csv "
-            "or dataset/sign_data.csv to your GitHub repository."
-        )
-
-    # Train model using existing dataset
-    df = pd.read_csv(dataset_file)
-
-    if "label" not in df.columns:
-        raise ValueError("Dataset must contain a 'label' column.")
-
-    X = df.drop("label", axis=1)
-    y = df["label"]
-
-    if y.nunique() < 2:
-        raise ValueError(
-            "At least two different gesture labels are required."
-        )
-
-    model = RandomForestClassifier(
-        n_estimators=100,
-        random_state=42
+    options = GestureRecognizerOptions(
+        base_options=BaseOptions(
+            model_asset_path=str(MODEL_PATH)
+        ),
+        running_mode=RunningMode.IMAGE,
+        num_hands=2
     )
 
-    model.fit(X, y)
-
-    joblib.dump(model, MODEL_PATH)
-
-    return model
+    return GestureRecognizer.create_from_options(options)
 
 
-# Load model
+# Load pretrained recognizer
 try:
-    model = load_or_train_model()
-
-    st.success("AI model is ready.")
+    recognizer = load_gesture_recognizer()
+    st.success("Pretrained gesture model is ready.")
 
 except Exception as error:
     st.error(f"Model could not be loaded: {error}")
@@ -159,7 +84,6 @@ image_file = st.camera_input("Take a picture of your hand gesture")
 if image_file is not None:
 
     image_bytes = image_file.getvalue()
-
     image_array = np.frombuffer(image_bytes, np.uint8)
 
     frame = cv2.imdecode(
@@ -171,78 +95,73 @@ if image_file is not None:
         st.error("Could not read the captured image.")
         st.stop()
 
+    # OpenCV BGR image -> RGB image
     rgb_frame = cv2.cvtColor(
         frame,
         cv2.COLOR_BGR2RGB
     )
 
-    # MediaPipe setup
-    mp_holistic = mp.solutions.holistic
+    # Convert image for MediaPipe Tasks
+    mp_image = mp.Image(
+        image_format=mp.ImageFormat.SRGB,
+        data=rgb_frame
+    )
 
-    with mp_holistic.Holistic(
-        static_image_mode=True,
-        model_complexity=1,
-        min_detection_confidence=0.5
-    ) as holistic:
+    # Run pretrained gesture recognition
+    result = recognizer.recognize(mp_image)
 
-        results = holistic.process(rgb_frame)
+    st.image(
+        rgb_frame,
+        caption="Captured Image",
+        channels="RGB"
+    )
 
-    # Check hand detection
-    if not (
-        results.left_hand_landmarks
-        or results.right_hand_landmarks
-    ):
+    # Check whether any hand was detected
+    if not result.hand_landmarks:
         st.warning(
-            "No hand detected. Please try again with your hand clearly visible."
+            "No hand detected. Keep your full hand clearly visible "
+            "and try again with good lighting."
         )
 
     else:
-        features = extract_features(results)
-
-        # Predict gesture
-        if hasattr(model, "predict_proba"):
-
-            probabilities = model.predict_proba(features)
-
-            index = np.argmax(probabilities, axis=1)[0]
-
-            prediction = model.classes_[index]
-
-            confidence = float(probabilities[0][index])
-
-        else:
-            prediction = model.predict(features)[0]
-            confidence = 1.0
-
-        # Display result
         st.subheader("Recognition Result")
 
-        if confidence >= CONF_THRESHOLD:
+        # Show result for each detected hand
+        for hand_index, categories in enumerate(result.gestures, start=1):
 
-            st.success(f"Recognized Sign: {prediction}")
+            if categories:
+                top_gesture = categories[0]
 
-            st.write(
-                f"Confidence: {confidence * 100:.2f}%"
-            )
+                gesture_label = top_gesture.category_name
+                confidence = top_gesture.score
 
-            raw_sentence = str(prediction).lower()
+                display_name = GESTURE_NAMES.get(
+                    gesture_label,
+                    gesture_label
+                )
 
-            corrected_sentence = PHRASE_MAPPING.get(
-                raw_sentence,
-                str(prediction)
-            )
+                st.success(f"Hand {hand_index}: {display_name}")
+                st.write(f"Confidence: {confidence * 100:.2f}%")
 
-            if corrected_sentence != prediction:
-                st.info(f"Meaning: {corrected_sentence}")
+            else:
+                st.info(
+                    f"Hand {hand_index}: Hand detected, "
+                    "but the gesture was not recognized."
+                )
 
-        else:
-            st.warning(
-                "The model is not confident enough. "
-                "Please try another picture."
-            )
-
-        st.image(
-            rgb_frame,
-            caption="Captured Image",
-            channels="RGB"
+        st.caption(
+            "This pretrained model recognizes 7 common hand gestures. "
+            "It does not translate complete sign-language sentences."
         )
+
+   
+
+    
+
+
+    
+ 
+
+
+
+             
