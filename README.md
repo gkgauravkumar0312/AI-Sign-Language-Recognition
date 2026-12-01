@@ -193,9 +193,5 @@ This project was developed as part of the Artificial Intelligence and Machine Le
 
 This project was developed collaboratively as a team mini project.
 
-- Akshaya Shankari B
-- Dhanya B K
-- Sharanya Rai K
-- Srijanya S R
 
 
