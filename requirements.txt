@@ -2,6 +2,3 @@ streamlit
 opencv-python-headless
 mediapipe==0.10.21
 numpy<2
-pandas
-scikit-learn
-joblib
